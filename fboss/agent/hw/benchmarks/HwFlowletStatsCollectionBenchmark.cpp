@@ -38,21 +38,16 @@ BENCHMARK(HwFlowletStatsCollectionAtScale) {
   // @lint-ignore CLANGTIDY
   FLAGS_flowletStatsEnable = true;
 
-  auto portsToUse = [](const AgentEnsemble& ensemble, int maxPorts) {
-    auto ports = ensemble.masterLogicalPortIds();
-    ports.resize(std::min(static_cast<int>(ports.size()), maxPorts));
-    return ports;
-  };
-
   AgentEnsembleSwitchConfigFn initialConfigFn =
-      [portsToUse](const AgentEnsemble& ensemble) {
+      [](const AgentEnsemble& ensemble) {
         // Disable stats collection thread, so the benchmark drives collection.
         // @lint-ignore CLANGTIDY
         FLAGS_enable_stats_update_thread = false;
         // @lint-ignore CLANGTIDY
         FLAGS_dlbResourceCheckEnable = false;
 
-        auto portsNew = portsToUse(ensemble, numPortsToCollectStats);
+        auto portsNew =
+            portsForStatsCollectionBenchmark(ensemble, numPortsToCollectStats);
 
         auto config =
             utility::onePortPerInterfaceConfig(ensemble.getSw(), portsNew);
@@ -82,7 +77,8 @@ BENCHMARK(HwFlowletStatsCollectionAtScale) {
   CHECK(maxArsGroups.has_value()) << "ASIC reports no ARS group ceiling";
   const int numArsEcmpGroups = maxArsGroups.value();
 
-  std::vector<PortID> ports = portsToUse(*ensemble, numPortsToCollectStats);
+  std::vector<PortID> ports =
+      portsForStatsCollectionBenchmark(*ensemble, numPortsToCollectStats);
   std::vector<PortDescriptor> portDescs;
   portDescs.reserve(ports.size());
   for (const auto& port : ports) {

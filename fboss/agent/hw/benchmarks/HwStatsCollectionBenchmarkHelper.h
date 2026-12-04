@@ -29,6 +29,20 @@
 
 namespace facebook::fboss {
 
+// Shared port selection for the stats-collection benchmarks
+// (HwStatsCollection, HwVoqStatsCollection, HwFlowletStatsCollectionAtScale).
+// Restricting to INTERFACE_PORT/HYPER_PORT avoids picking up ports that can't
+// have an L3 interface (e.g. management, recycle, CPU ports), which on some
+// platforms can otherwise end up within the first maxPorts entries of
+// masterLogicalPortIds().
+inline std::vector<PortID> portsForStatsCollectionBenchmark(
+    const AgentEnsemble& ensemble,
+    int maxPorts) {
+  auto ports = ensemble.masterLogicalInterfaceOrHyperPortIds();
+  ports.resize(std::min(static_cast<int>(ports.size()), maxPorts));
+  return ports;
+}
+
 // How many collections the stats benchmarks run. Shared so that a benchmark
 // measuring a delta against HwStatsCollection uses the same count on every
 // platform, otherwise the two runs are not comparable.
@@ -134,8 +148,7 @@ inline void runStatsCollectionBenchmark(bool alwaysCollectVoqStats = false) {
         // Don't disable looped fabric ports
         FLAGS_disable_looped_fabric_ports = false;
 
-        auto ports = ensemble.masterLogicalPortIds();
-        auto portsNew = ports;
+        auto portsNew = ensemble.masterLogicalPortIds();
 
         bool hasFabric =
             ensemble.getSw()->getSwitchInfoTable().haveFabricSwitches();
@@ -143,8 +156,8 @@ inline void runStatsCollectionBenchmark(bool alwaysCollectVoqStats = false) {
 
         if (!hasVoq && !hasFabric) {
           // Limit ports for non-VOQ and non-fabric switches
-          portsNew.resize(
-              std::min(static_cast<int>(ports.size()), numPortsToCollectStats));
+          portsNew = portsForStatsCollectionBenchmark(
+              ensemble, numPortsToCollectStats);
         }
 
         auto config = utility::onePortPerInterfaceConfig(
@@ -179,10 +192,6 @@ inline void runStatsCollectionBenchmark(bool alwaysCollectVoqStats = false) {
             HwAsic::Feature::RESERVED_ENCAP_INDEX_RANGE));
   }
   const int iterations = statsCollectionBenchmarkIterations(ensemble.get());
-
-  std::vector<PortID> ports = ensemble->masterLogicalPortIds();
-  ports.resize(
-      std::min(static_cast<int>(ports.size()), numPortsToCollectStats));
 
   programStatsCollectionRouteCounters(ensemble.get(), numRouteCounters);
 
