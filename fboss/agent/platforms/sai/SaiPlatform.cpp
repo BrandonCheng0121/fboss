@@ -295,6 +295,12 @@ void SaiPlatform::initSaiProfileValues() {
     kSaiProfileValues.insert(
         std::make_pair("SAI_CUSTOM_KERNEL_BDE_NAME", "linux_ngbde"));
   }
+  if (platformMode == PlatformType::PLATFORM_M4052ACTM) {
+    // Disable hierarchical nexthop groups for M4052ACTM/M4052ACTI (same
+    // PlatformType).
+    kSaiProfileValues.insert(
+        std::make_pair(SAI_KEY_NHG_HIERARCHICAL_NEXTHOP, "false"));
+  }
   kSaiProfileValues.insert(
       std::make_pair(SAI_KEY_INIT_CONFIG_FILE, getHwConfigDumpFile()));
   kSaiProfileValues.insert(
