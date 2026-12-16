@@ -297,9 +297,12 @@ void SaiPlatform::initSaiProfileValues() {
   }
   if (platformMode == PlatformType::PLATFORM_M4052ACTM) {
     // Disable hierarchical nexthop groups for M4052ACTM/M4052ACTI (same
-    // PlatformType).
+    // PlatformType). Use the literal key name instead of the
+    // SAI_KEY_NHG_HIERARCHICAL_NEXTHOP macro: it is not declared by every
+    // vendor SAI header package (same reason SAI_CUSTOM_KERNEL_BDE_NAME
+    // above is a literal, not a macro).
     kSaiProfileValues.insert(
-        std::make_pair(SAI_KEY_NHG_HIERARCHICAL_NEXTHOP, "false"));
+        std::make_pair("SAI_NHG_HIERARCHICAL_NEXTHOP", "false"));
   }
   kSaiProfileValues.insert(
       std::make_pair(SAI_KEY_INIT_CONFIG_FILE, getHwConfigDumpFile()));
